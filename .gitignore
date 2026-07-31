@@ -1,0 +1,72 @@
+# ============ BACKEND ============
+# Binaries
+backend/*.exe
+backend/*.exe~
+backend/*.dll
+backend/*.so
+backend/*.dylib
+backend/app
+backend/app.exe
+backend/*.log
+backend/*.out
+
+# Environment files
+backend/.env
+backend/.env.local
+backend/.env.*.local
+
+# Go workspace
+backend/go.sum
+backend/vendor/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ============ FRONTEND ============
+# Dependencies
+frontend/node_modules/
+frontend/.pnp
+frontend/.pnp.js
+
+# Build
+frontend/build/
+frontend/dist/
+frontend/.next/
+frontend/out/
+
+# Environment
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# Logs
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+
+# Testing
+frontend/coverage/
+
+# Misc
+frontend/.DS_Store
+frontend/*.pem
+
+# ============ OS ============
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============ DATABASE ============
+*.sqlite
+*.db
+*.sqlite3
+
+# ============ OTHER ============
+*.log
+*.tmp
+*.temp
