@@ -4,6 +4,7 @@ import (
     "github.com/gin-gonic/gin"
 
     "github.com/malith21/inventory-management/internal/controller"
+    "github.com/malith21/inventory-management/internal/middleware"
 )
 
 func SetupRouter() *gin.Engine {
@@ -25,24 +26,37 @@ func SetupRouter() *gin.Engine {
 
     api := router.Group("/api")
     {
-        customerCtrl := controller.NewCustomerController()
-        api.POST("/customers", customerCtrl.Create)
-        api.GET("/customers", customerCtrl.GetAll)
-        api.GET("/customers/:id", customerCtrl.GetByID)
-        api.PUT("/customers/:id", customerCtrl.Update)
-        api.DELETE("/customers/:id", customerCtrl.Delete)
+        // ============ AUTH ROUTES (Public) ============
+        authCtrl := controller.NewAuthController()
+        api.POST("/auth/register", authCtrl.Register)
+        api.POST("/auth/login", authCtrl.Login)
 
-        productCtrl := controller.NewProductController()
-        api.POST("/products", productCtrl.Create)
-        api.GET("/products", productCtrl.GetAll)
-        api.GET("/products/:id", productCtrl.GetByID)
-        api.PUT("/products/:id", productCtrl.Update)
-        api.DELETE("/products/:id", productCtrl.Delete)
+        // ============ PROTECTED ROUTES (Require Authentication) ============
+        protected := api.Group("/")
+        protected.Use(middleware.AuthMiddleware())
+        {
+            // Customer routes
+            customerCtrl := controller.NewCustomerController()
+            protected.POST("/customers", customerCtrl.Create)
+            protected.GET("/customers", customerCtrl.GetAll)
+            protected.GET("/customers/:id", customerCtrl.GetByID)
+            protected.PUT("/customers/:id", customerCtrl.Update)
+            protected.DELETE("/customers/:id", customerCtrl.Delete)
 
-        stockCtrl := controller.NewStockController()
-        api.POST("/stocks/in", stockCtrl.StockIn)
-        api.POST("/stocks/out", stockCtrl.StockOut)
-        api.GET("/stocks/history", stockCtrl.GetHistory)
+            // Product routes
+            productCtrl := controller.NewProductController()
+            protected.POST("/products", productCtrl.Create)
+            protected.GET("/products", productCtrl.GetAll)
+            protected.GET("/products/:id", productCtrl.GetByID)
+            protected.PUT("/products/:id", productCtrl.Update)
+            protected.DELETE("/products/:id", productCtrl.Delete)
+
+            // Stock routes
+            stockCtrl := controller.NewStockController()
+            protected.POST("/stocks/in", stockCtrl.StockIn)
+            protected.POST("/stocks/out", stockCtrl.StockOut)
+            protected.GET("/stocks/history", stockCtrl.GetHistory)
+        }
     }
 
     return router

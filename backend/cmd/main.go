@@ -11,9 +11,12 @@ import (
 
 func main() {
     cfg := config.LoadConfig()
+
     db := singleton.GetDB()
 
+    // Auto migrate - Add User model
     err := db.AutoMigrate(
+        &model.User{}, // 
         &model.Customer{},
         &model.Product{},
         &model.StockTransaction{},
@@ -23,6 +26,7 @@ func main() {
     }
 
     router := routes.SetupRouter()
+
     log.Printf("Server starting on port %s", cfg.ServerPort)
     if err := router.Run(":" + cfg.ServerPort); err != nil {
         log.Fatal("Failed to start server:", err)
