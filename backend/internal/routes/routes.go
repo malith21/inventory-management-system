@@ -2,13 +2,19 @@ package routes
 
 import (
     "github.com/gin-gonic/gin"
+    swaggerFiles "github.com/swaggo/files"
+    ginSwagger "github.com/swaggo/gin-swagger"
 
     "github.com/malith21/inventory-management/internal/controller"
     "github.com/malith21/inventory-management/internal/middleware"
+    _ "github.com/malith21/inventory-management/docs" // Swagger docs
 )
 
 func SetupRouter() *gin.Engine {
     router := gin.Default()
+
+    // Swagger route
+    router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
     // CORS middleware
     router.Use(func(c *gin.Context) {
@@ -26,16 +32,15 @@ func SetupRouter() *gin.Engine {
 
     api := router.Group("/api")
     {
-        // ============ AUTH ROUTES (Public) ============
+        // Auth routes
         authCtrl := controller.NewAuthController()
         api.POST("/auth/register", authCtrl.Register)
         api.POST("/auth/login", authCtrl.Login)
 
-        // ============ PROTECTED ROUTES (Require Authentication) ============
+        // Protected routes
         protected := api.Group("/")
         protected.Use(middleware.AuthMiddleware())
         {
-            // Customer routes
             customerCtrl := controller.NewCustomerController()
             protected.POST("/customers", customerCtrl.Create)
             protected.GET("/customers", customerCtrl.GetAll)
@@ -43,7 +48,6 @@ func SetupRouter() *gin.Engine {
             protected.PUT("/customers/:id", customerCtrl.Update)
             protected.DELETE("/customers/:id", customerCtrl.Delete)
 
-            // Product routes
             productCtrl := controller.NewProductController()
             protected.POST("/products", productCtrl.Create)
             protected.GET("/products", productCtrl.GetAll)
@@ -51,7 +55,6 @@ func SetupRouter() *gin.Engine {
             protected.PUT("/products/:id", productCtrl.Update)
             protected.DELETE("/products/:id", productCtrl.Delete)
 
-            // Stock routes
             stockCtrl := controller.NewStockController()
             protected.POST("/stocks/in", stockCtrl.StockIn)
             protected.POST("/stocks/out", stockCtrl.StockOut)

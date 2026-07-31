@@ -20,6 +20,18 @@ func NewCustomerController() *CustomerController {
     }
 }
 
+// CreateCustomer godoc
+// @Summary      Create a new customer
+// @Description  Add a new customer to the system
+// @Tags         Customers
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body dto.CreateCustomerRequest true "Customer details"
+// @Success      201 {object} map[string]interface{} "Customer created"
+// @Failure      400 {object} map[string]interface{} "Bad request"
+// @Failure      401 {object} map[string]interface{} "Unauthorized"
+// @Router       /customers [post]
 func (c *CustomerController) Create(ctx *gin.Context) {
     var req dto.CreateCustomerRequest
     if err := ctx.ShouldBindJSON(&req); err != nil {
@@ -36,6 +48,19 @@ func (c *CustomerController) Create(ctx *gin.Context) {
     ctx.JSON(http.StatusCreated, gin.H{"data": customer})
 }
 
+// GetAllCustomers godoc
+// @Summary      Get all customers
+// @Description  Get a list of all customers with pagination and search
+// @Tags         Customers
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        search query string false "Search by name, email or phone"
+// @Param        page query int false "Page number" default(1)
+// @Param        limit query int false "Items per page" default(10)
+// @Success      200 {object} map[string]interface{} "List of customers"
+// @Failure      401 {object} map[string]interface{} "Unauthorized"
+// @Router       /customers [get]
 func (c *CustomerController) GetAll(ctx *gin.Context) {
     query := ctx.Query("search")
     customers, err := c.service.Search(query)
@@ -62,7 +87,20 @@ func (c *CustomerController) GetByID(ctx *gin.Context) {
 
     ctx.JSON(http.StatusOK, gin.H{"data": customer})
 }
-
+// UpdateCustomer godoc
+// @Summary      Update customer
+// @Description  Update an existing customer
+// @Tags         Customers
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path int true "Customer ID"
+// @Param        request body dto.UpdateCustomerRequest true "Customer update details"
+// @Success      200 {object} map[string]interface{} "Customer updated"
+// @Failure      400 {object} map[string]interface{} "Bad request"
+// @Failure      404 {object} map[string]interface{} "Customer not found"
+// @Failure      401 {object} map[string]interface{} "Unauthorized"
+// @Router       /customers/{id} [put]
 func (c *CustomerController) Update(ctx *gin.Context) {
     id, err := strconv.ParseUint(ctx.Param("id"), 10, 32)
     if err != nil {
@@ -84,7 +122,18 @@ func (c *CustomerController) Update(ctx *gin.Context) {
 
     ctx.JSON(http.StatusOK, gin.H{"data": customer})
 }
-
+// DeleteCustomer godoc
+// @Summary      Delete customer
+// @Description  Delete a customer by ID
+// @Tags         Customers
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path int true "Customer ID"
+// @Success      200 {object} map[string]interface{} "Customer deleted"
+// @Failure      404 {object} map[string]interface{} "Customer not found"
+// @Failure      401 {object} map[string]interface{} "Unauthorized"
+// @Router       /customers/{id} [delete]
 func (c *CustomerController) Delete(ctx *gin.Context) {
     id, err := strconv.ParseUint(ctx.Param("id"), 10, 32)
     if err != nil {

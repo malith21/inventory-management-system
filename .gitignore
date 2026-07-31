@@ -70,3 +70,9 @@ desktop.ini
 *.log
 *.tmp
 *.temp
+
+# Swagger
+backend/docs/
+backend/docs/docs.go
+backend/docs/swagger.json
+backend/docs/swagger.yaml

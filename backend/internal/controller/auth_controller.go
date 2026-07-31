@@ -19,6 +19,17 @@ func NewAuthController() *AuthController {
     }
 }
 
+// Register godoc
+// @Summary      Register a new user
+// @Description  Create a new user account
+// @Tags         Auth
+// @Accept       json
+// @Produce      json
+// @Param        request body dto.RegisterRequest true "User registration details"
+// @Success      201 {object} map[string]interface{} "User registered successfully"
+// @Failure      400 {object} map[string]interface{} "Bad request"
+// @Failure      409 {object} map[string]interface{} "User already exists"
+// @Router       /auth/register [post]
 func (c *AuthController) Register(ctx *gin.Context) {
     var req dto.RegisterRequest
     if err := ctx.ShouldBindJSON(&req); err != nil {
@@ -42,6 +53,17 @@ func (c *AuthController) Register(ctx *gin.Context) {
     })
 }
 
+// Login godoc
+// @Summary      Login user
+// @Description  Authenticate user and get JWT token
+// @Tags         Auth
+// @Accept       json
+// @Produce      json
+// @Param        request body dto.LoginRequest true "User login credentials"
+// @Success      200 {object} map[string]interface{} "Login successful with token"
+// @Failure      400 {object} map[string]interface{} "Bad request"
+// @Failure      401 {object} map[string]interface{} "Invalid credentials"
+// @Router       /auth/login [post]
 func (c *AuthController) Login(ctx *gin.Context) {
     var req dto.LoginRequest
     if err := ctx.ShouldBindJSON(&req); err != nil {
