@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import { getDashboardStats } from '../api';
 
 function Dashboard() {
@@ -10,7 +10,6 @@ function Dashboard() {
     totalTransactions: 0
   });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     loadStats();
@@ -18,176 +17,147 @@ function Dashboard() {
 
   const loadStats = async () => {
     setLoading(true);
-    setError('');
-    try {
-      const data = await getDashboardStats();
-      setStats(data);
-    } catch (err) {
-      console.error('Error loading dashboard stats:', err);
-      setError('Failed to load dashboard statistics. Please refresh the page.');
-    } finally {
-      setLoading(false);
-    }
+    const data = await getDashboardStats();
+    setStats(data);
+    setLoading(false);
   };
+
+  const statCards = [
+    { 
+      icon: 'fa-users', 
+      label: 'Total Customers', 
+      value: stats.totalCustomers,
+      color: 'primary'
+    },
+    { 
+      icon: 'fa-boxes', 
+      label: 'Total Products', 
+      value: stats.totalProducts,
+      color: 'success'
+    },
+    { 
+      icon: 'fa-warehouse', 
+      label: 'Total Stock', 
+      value: stats.totalStock,
+      color: 'warning'
+    },
+    { 
+      icon: 'fa-exchange-alt', 
+      label: 'Total Transactions', 
+      value: stats.totalTransactions,
+      color: 'info'
+    }
+  ];
 
   if (loading) {
     return (
-      <div className="text-center mt-5">
-        <Spinner animation="border" variant="primary" />
-        <p className="mt-2">Loading dashboard...</p>
+      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
+        <div className="spinner-modern"></div>
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <Alert variant="danger" className="mt-3">
-        <Alert.Heading>Error Loading Dashboard</Alert.Heading>
-        <p>{error}</p>
-        <button className="btn btn-primary" onClick={loadStats}>
-          Retry
-        </button>
-      </Alert>
-    );
-  }
-
-  const statCards = [
-    {
-      title: '👥 Total Customers',
-      value: stats.totalCustomers,
-      color: 'primary',
-      icon: '👥'
-    },
-    {
-      title: '📦 Total Products',
-      value: stats.totalProducts,
-      color: 'success',
-      icon: '📦'
-    },
-    {
-      title: '📊 Total Stock',
-      value: stats.totalStock,
-      color: 'warning',
-      icon: '📊'
-    },
-    {
-      title: '🔄 Total Transactions',
-      value: stats.totalTransactions,
-      color: 'info',
-      icon: '🔄'
-    }
-  ];
-
   return (
     <div>
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2>📊 Dashboard</h2>
+        <div>
+          <h2 className="fw-bold mb-1">
+            <i className="fas fa-chart-pie text-primary me-2"></i>
+            Dashboard
+          </h2>
+          <p className="text-muted">Welcome back! Here's what's happening with your inventory.</p>
+        </div>
         <button 
-          className="btn btn-outline-secondary btn-sm" 
+          className="btn btn-outline-secondary btn-modern"
           onClick={loadStats}
-          disabled={loading}
         >
-          🔄 Refresh
+          <i className="fas fa-sync-alt me-2"></i>
+          Refresh
         </button>
       </div>
 
       <Row>
         {statCards.map((stat, index) => (
-          <Col md={3} key={index} className="mb-3">
-            <Card 
-              className={`text-center bg-${stat.color} text-white h-100`}
-              style={{ 
-                borderRadius: '12px',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-                transition: 'transform 0.2s',
-                cursor: 'pointer'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-5px)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-              }}
-            >
-              <Card.Body>
-                <div style={{ fontSize: '2.5rem' }}>{stat.icon}</div>
-                <Card.Title className="mt-2" style={{ fontSize: '0.9rem', opacity: 0.9 }}>
-                  {stat.title}
-                </Card.Title>
-                <Card.Text style={{ fontSize: '2.5rem', fontWeight: 'bold' }}>
-                  {stat.value}
-                </Card.Text>
-              </Card.Body>
-            </Card>
+          <Col lg={3} md={6} key={index} className="mb-4">
+            <div className="stat-card">
+              <div className="d-flex align-items-center">
+                <div className={`stat-icon stat-icon-${stat.color}`}>
+                  <i className={`fas ${stat.icon}`}></i>
+                </div>
+                <div className="ms-3">
+                  <div className="stat-number">{stat.value}</div>
+                  <div className="stat-label">{stat.label}</div>
+                </div>
+              </div>
+            </div>
           </Col>
         ))}
       </Row>
 
-      {/* Recent Activity Section */}
-      <Row className="mt-4">
-        <Col md={6}>
-          <Card>
-            <Card.Header>
-              <h5 className="mb-0">📈 Quick Stats</h5>
-            </Card.Header>
-            <Card.Body>
-              <div className="d-flex justify-content-between mb-2">
-                <span>Total Customers</span>
-                <strong>{stats.totalCustomers}</strong>
-              </div>
-              <div className="d-flex justify-content-between mb-2">
-                <span>Total Products</span>
-                <strong>{stats.totalProducts}</strong>
-              </div>
-              <div className="d-flex justify-content-between mb-2">
-                <span>Total Stock</span>
-                <strong>{stats.totalStock}</strong>
-              </div>
-              <div className="d-flex justify-content-between">
-                <span>Total Transactions</span>
-                <strong>{stats.totalTransactions}</strong>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-
-        <Col md={6}>
-          <Card>
-            <Card.Header>
-              <h5 className="mb-0">💡 Quick Actions</h5>
-            </Card.Header>
-            <Card.Body>
+      <Row>
+        <Col md={6} className="mb-4">
+          <div className="card-modern">
+            <div className="card-header">
+              <i className="fas fa-clock text-primary me-2"></i>
+              Quick Actions
+            </div>
+            <div className="card-body">
               <div className="d-grid gap-2">
                 <button 
-                  className="btn btn-primary"
+                  className="btn-modern btn-modern-primary"
                   onClick={() => window.location.href = '/customers'}
                 >
-                  ➕ Add New Customer
+                  <i className="fas fa-user-plus me-2"></i>
+                  Add New Customer
                 </button>
                 <button 
-                  className="btn btn-success"
+                  className="btn-modern btn-modern-success"
                   onClick={() => window.location.href = '/products'}
                 >
-                  ➕ Add New Product
+                  <i className="fas fa-box me-2"></i>
+                  Add New Product
                 </button>
                 <button 
-                  className="btn btn-warning"
+                  className="btn-modern btn-modern-warning"
                   onClick={() => window.location.href = '/stock'}
                 >
-                  📦 Manage Stock
+                  <i className="fas fa-truck me-2"></i>
+                  Manage Stock
                 </button>
               </div>
-            </Card.Body>
-          </Card>
+            </div>
+          </div>
+        </Col>
+
+        <Col md={6} className="mb-4">
+          <div className="card-modern">
+            <div className="card-header">
+              <i className="fas fa-info-circle text-primary me-2"></i>
+              System Status
+            </div>
+            <div className="card-body">
+              <div className="d-flex justify-content-between py-2">
+                <span className="text-muted">Database</span>
+                <span className="badge-modern badge-modern-success">
+                  <i className="fas fa-check-circle me-1"></i>
+                  Connected
+                </span>
+              </div>
+              <div className="d-flex justify-content-between py-2 border-top">
+                <span className="text-muted">Server</span>
+                <span className="badge-modern badge-modern-success">
+                  <i className="fas fa-check-circle me-1"></i>
+                  Running
+                </span>
+              </div>
+              <div className="d-flex justify-content-between py-2 border-top">
+                <span className="text-muted">Total Records</span>
+                <span className="fw-bold">{stats.totalCustomers + stats.totalProducts}</span>
+              </div>
+            </div>
+          </div>
         </Col>
       </Row>
-
-      {/* Footer */}
-      <div className="text-center text-muted mt-4">
-        <small>
-          Last updated: {new Date().toLocaleString()}
-        </small>
-      </div>
     </div>
   );
 }

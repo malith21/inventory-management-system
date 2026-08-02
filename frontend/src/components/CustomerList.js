@@ -1,210 +1,173 @@
-import React, { useState, useEffect } from 'react';
-import { Table, Button, Modal, Form, InputGroup, Row, Col } from 'react-bootstrap';
-import { getCustomers, createCustomer, updateCustomer, deleteCustomer } from '../api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Table, Button, InputGroup, Form } from 'react-bootstrap';
+import { getCustomers, deleteCustomer } from '../api';
+import CustomerForm from './CustomerForm';
+import Toast from './Toast';
 
 function CustomerList() {
   const [customers, setCustomers] = useState([]);
-  const [showModal, setShowModal] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    full_name: '',
-    email: '',
-    phone_number: '',
-    address: ''
-  });
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState(null);
+  const [toast, setToast] = useState(null);
 
-  useEffect(() => {
-    loadCustomers();
-  }, [searchTerm]);
-
-  const loadCustomers = async () => {
+  // Wrap loadCustomers with useCallback
+  const loadCustomers = useCallback(async () => {
     setLoading(true);
     try {
       const response = await getCustomers(searchTerm);
+      console.log('Customers Response:', response.data); // Debug
       setCustomers(response.data.data || []);
     } catch (error) {
       console.error('Error loading customers:', error);
+      showToast('error', 'Failed to load customers');
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchTerm]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      if (editingCustomer) {
-        await updateCustomer(editingCustomer.id, formData);
-      } else {
-        await createCustomer(formData);
-      }
-      setShowModal(false);
-      resetForm();
-      loadCustomers();
-    } catch (error) {
-      alert(error.response?.data?.error || 'Error saving customer');
-    }
-  };
+  useEffect(() => {
+    loadCustomers();
+  }, [loadCustomers]); // Add loadCustomers to dependency array
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this customer?')) {
-      try {
-        await deleteCustomer(id);
-        loadCustomers();
-      } catch (error) {
-        alert('Error deleting customer');
-      }
+    if (!window.confirm('Are you sure you want to delete this customer?')) return;
+    try {
+      await deleteCustomer(id);
+      await loadCustomers();
+      showToast('success', 'Customer deleted successfully!');
+    } catch (error) {
+      showToast('error', 'Failed to delete customer');
     }
   };
 
-  const resetForm = () => {
-    setFormData({
-      full_name: '',
-      email: '',
-      phone_number: '',
-      address: ''
-    });
-    setEditingCustomer(null);
-  };
-
-  const openModal = (customer = null) => {
-    if (customer) {
-      setEditingCustomer(customer);
-      setFormData({
-        full_name: customer.full_name,
-        email: customer.email,
-        phone_number: customer.phone_number,
-        address: customer.address || ''
-      });
-    } else {
-      resetForm();
-    }
-    setShowModal(true);
+  const showToast = (type, message) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 4000);
   };
 
   return (
     <div>
-      <h2 className="mb-4">👥 Customer Management</h2>
-      <Row className="mb-3">
-        <Col md={6}>
+      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
+
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h2 className="fw-bold">
+          <i className="fas fa-users text-primary me-2"></i>
+          Customer Management
+        </h2>
+        <Button
+          className="btn-modern btn-modern-primary"
+          onClick={() => {
+            setEditingCustomer(null);
+            setShowForm(true);
+          }}
+        >
+          <i className="fas fa-plus me-2"></i>
+          Add Customer
+        </Button>
+      </div>
+
+      <div className="card-modern mb-4">
+        <div className="card-body">
           <InputGroup>
+            <InputGroup.Text className="bg-white border-end-0">
+              <i className="fas fa-search text-muted"></i>
+            </InputGroup.Text>
             <Form.Control
               placeholder="Search by name, email or phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              className="border-start-0"
             />
-            <Button variant="outline-secondary">🔍</Button>
+            {searchTerm && (
+              <Button
+                variant="outline-secondary"
+                onClick={() => setSearchTerm('')}
+              >
+                <i className="fas fa-times"></i>
+              </Button>
+            )}
           </InputGroup>
-        </Col>
-        <Col md={6} className="text-end">
-          <Button variant="primary" onClick={() => openModal()}>
-            ➕ Add New Customer
-          </Button>
-        </Col>
-      </Row>
+        </div>
+      </div>
 
-      <Table striped bordered hover responsive>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Full Name</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Address</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {loading ? (
-            <tr><td colSpan="6" className="text-center">Loading...</td></tr>
-          ) : customers.length === 0 ? (
-            <tr><td colSpan="6" className="text-center">No customers found</td></tr>
-          ) : (
-            customers.map((customer) => (
-              <tr key={customer.id}>
-                <td>{customer.id}</td>
-                <td>{customer.full_name}</td>
-                <td>{customer.email}</td>
-                <td>{customer.phone_number}</td>
-                <td>{customer.address}</td>
-                <td>
-                  <Button
-                    variant="warning"
-                    size="sm"
-                    className="me-2"
-                    onClick={() => openModal(customer)}
-                  >
-                    ✏️
-                  </Button>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => handleDelete(customer.id)}
-                  >
-                    🗑️
-                  </Button>
-                </td>
+      <div className="card-modern">
+        <div className="table-responsive">
+          <Table className="table-modern mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th className="text-center">Actions</th>
               </tr>
-            ))
-          )}
-        </tbody>
-      </Table>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="6" className="text-center py-4">
+                    <div className="spinner-modern mx-auto"></div>
+                  </td>
+                </tr>
+              ) : customers.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="text-center py-4 text-muted">
+                    <i className="fas fa-users fa-3x d-block mb-3 opacity-25"></i>
+                    No customers found
+                  </td>
+                </tr>
+              ) : (
+                customers.map((customer, index) => (
+                  <tr key={customer.id}>
+                    <td>{index + 1}</td>
+                    <td className="fw-semibold">{customer.full_name}</td>
+                    <td>{customer.email}</td>
+                    <td>{customer.phone_number}</td>
+                    <td>{customer.address || '-'}</td>
+                    <td className="text-center">
+                      <Button
+                        variant="warning"
+                        size="sm"
+                        className="me-2 btn-modern"
+                        onClick={() => {
+                          setEditingCustomer(customer);
+                          setShowForm(true);
+                        }}
+                      >
+                        <i className="fas fa-edit"></i>
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        className="btn-modern"
+                        onClick={() => handleDelete(customer.id)}
+                      >
+                        <i className="fas fa-trash"></i>
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </Table>
+        </div>
+      </div>
 
-      {/* Modal */}
-      <Modal show={showModal} onHide={() => setShowModal(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>
-            {editingCustomer ? '✏️ Edit Customer' : '➕ Add New Customer'}
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Form onSubmit={handleSubmit}>
-            <Form.Group className="mb-3">
-              <Form.Label>Full Name *</Form.Label>
-              <Form.Control
-                type="text"
-                required
-                value={formData.full_name}
-                onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Email *</Form.Label>
-              <Form.Control
-                type="email"
-                required
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Phone Number *</Form.Label>
-              <Form.Control
-                type="text"
-                required
-                value={formData.phone_number}
-                onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Address</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                value={formData.address}
-                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              />
-            </Form.Group>
-            <Button type="submit" variant="primary">
-              {editingCustomer ? 'Update' : 'Create'}
-            </Button>
-            <Button variant="secondary" className="ms-2" onClick={() => setShowModal(false)}>
-              Cancel
-            </Button>
-          </Form>
-        </Modal.Body>
-      </Modal>
+      <CustomerForm
+        show={showForm}
+        onClose={() => {
+          setShowForm(false);
+          setEditingCustomer(null);
+        }}
+        customer={editingCustomer}
+        onSuccess={() => {
+          loadCustomers();
+          showToast('success', `Customer ${editingCustomer ? 'updated' : 'created'} successfully!`);
+        }}
+      />
     </div>
   );
 }
