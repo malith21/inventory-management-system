@@ -15,8 +15,8 @@ func main() {
     // Initialize Database
     db := singleton.GetDB()
 
-    // Initialize Redis - Use underscore to ignore if not needed
-    _ = singleton.GetRedis()  // ✅ Fix: Use underscore
+    // Initialize Redis
+    _ = singleton.GetRedis()
     log.Println("Redis connection established")
 
     // Auto migrate
@@ -36,8 +36,4 @@ func main() {
     if err := router.Run(":" + cfg.ServerPort); err != nil {
         log.Fatal("Failed to start server:", err)
     }
-
-    
-
-
 }

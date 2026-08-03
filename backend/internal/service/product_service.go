@@ -9,15 +9,18 @@ import (
 )
 
 type ProductService struct {
-    repo *repository.ProductRepository
+    repo         *repository.ProductRepository
+    asyncService *AsyncService
 }
 
 func NewProductService() *ProductService {
     return &ProductService{
-        repo: repository.NewProductRepository(),
+        repo:         repository.NewProductRepository(),
+        asyncService: NewAsyncService(),
     }
 }
 
+// Create - Database + Async Redis
 func (s *ProductService) Create(req dto.CreateProductRequest) (*model.Product, error) {
     product := &model.Product{
         ProductName:       req.ProductName,
@@ -26,18 +29,19 @@ func (s *ProductService) Create(req dto.CreateProductRequest) (*model.Product, e
         AvailableQuantity: req.AvailableQuantity,
     }
 
+    // Database save (immediate)
     err := s.repo.Create(product)
-    return product, err
+    if err != nil {
+        return nil, err
+    }
+
+    // Async Redis update (background)
+    s.asyncService.CreateProductAsync(product)
+
+    return product, nil
 }
 
-func (s *ProductService) GetAll() ([]model.Product, error) {
-    return s.repo.FindAll()
-}
-
-func (s *ProductService) GetByID(id uint) (*model.Product, error) {
-    return s.repo.FindByID(id)
-}
-
+// Update - Database + Async Redis
 func (s *ProductService) Update(id uint, req dto.UpdateProductRequest) (*model.Product, error) {
     product, err := s.repo.FindByID(id)
     if err != nil {
@@ -57,18 +61,48 @@ func (s *ProductService) Update(id uint, req dto.UpdateProductRequest) (*model.P
         product.AvailableQuantity = req.AvailableQuantity
     }
 
+    // Database update (immediate)
     err = s.repo.Update(product)
-    return product, err
+    if err != nil {
+        return nil, err
+    }
+
+    // Async Redis update (background)
+    s.asyncService.UpdateProductAsync(product)
+
+    return product, nil
 }
 
+// Delete - Database + Async Redis
 func (s *ProductService) Delete(id uint) error {
     _, err := s.repo.FindByID(id)
     if err != nil {
         return errors.New("product not found")
     }
-    return s.repo.Delete(id)
+
+    // Database delete (immediate)
+    err = s.repo.Delete(id)
+    if err != nil {
+        return err
+    }
+
+    // Async Redis update (background)
+    s.asyncService.DeleteProductAsync(id)
+
+    return nil
 }
 
+// GetAll - Get all products (uses cache in repository)
+func (s *ProductService) GetAll() ([]model.Product, error) {
+    return s.repo.FindAll()
+}
+
+// GetByID - Get product by ID (uses cache in repository)
+func (s *ProductService) GetByID(id uint) (*model.Product, error) {
+    return s.repo.FindByID(id)
+}
+
+// Search - Search products
 func (s *ProductService) Search(query string) ([]model.Product, error) {
     if query == "" {
         return s.repo.FindAll()

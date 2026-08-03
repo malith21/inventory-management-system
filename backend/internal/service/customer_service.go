@@ -10,15 +10,18 @@ import (
 )
 
 type CustomerService struct {
-    repo *repository.CustomerRepository
+    repo         *repository.CustomerRepository
+    asyncService *AsyncService
 }
 
 func NewCustomerService() *CustomerService {
     return &CustomerService{
-        repo: repository.NewCustomerRepository(),
+        repo:         repository.NewCustomerRepository(),
+        asyncService: NewAsyncService(),
     }
 }
 
+// Create - Database + Async Redis
 func (s *CustomerService) Create(req dto.CreateCustomerRequest) (*model.Customer, error) {
     customer := &model.Customer{
         FullName:    req.FullName,
@@ -35,17 +38,13 @@ func (s *CustomerService) Create(req dto.CreateCustomerRequest) (*model.Customer
         return nil, err
     }
 
+    // Async Redis update (background)
+    s.asyncService.CreateCustomerAsync(customer)
+
     return customer, nil
 }
 
-func (s *CustomerService) GetAll() ([]model.Customer, error) {
-    return s.repo.FindAll()
-}
-
-func (s *CustomerService) GetByID(id uint) (*model.Customer, error) {
-    return s.repo.FindByID(id)
-}
-
+// Update - Database + Async Redis
 func (s *CustomerService) Update(id uint, req dto.UpdateCustomerRequest) (*model.Customer, error) {
     customer, err := s.repo.FindByID(id)
     if err != nil {
@@ -66,17 +65,45 @@ func (s *CustomerService) Update(id uint, req dto.UpdateCustomerRequest) (*model
     }
 
     err = s.repo.Update(customer)
-    return customer, err
+    if err != nil {
+        return nil, err
+    }
+
+    // Async Redis update (background)
+    s.asyncService.UpdateCustomerAsync(customer)
+
+    return customer, nil
 }
 
+// Delete - Database + Async Redis
 func (s *CustomerService) Delete(id uint) error {
     _, err := s.repo.FindByID(id)
     if err != nil {
         return errors.New("customer not found")
     }
-    return s.repo.Delete(id)
+
+    err = s.repo.Delete(id)
+    if err != nil {
+        return err
+    }
+
+    // Async Redis update (background)
+    s.asyncService.DeleteCustomerAsync(id)
+
+    return nil
 }
 
+// GetAll - Get all customers (uses cache in repository)
+func (s *CustomerService) GetAll() ([]model.Customer, error) {
+    return s.repo.FindAll()
+}
+
+// GetByID - Get customer by ID (uses cache in repository)
+func (s *CustomerService) GetByID(id uint) (*model.Customer, error) {
+    return s.repo.FindByID(id)
+}
+
+// Search - Search customers
 func (s *CustomerService) Search(query string) ([]model.Customer, error) {
     if query == "" {
         return s.repo.FindAll()
