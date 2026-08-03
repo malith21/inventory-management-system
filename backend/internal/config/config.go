@@ -8,12 +8,19 @@ import (
 )
 
 type Config struct {
+    // Database Config
     DBHost     string
     DBPort     string
     DBUser     string
     DBPassword string
     DBName     string
     ServerPort string
+
+    // Redis Config
+    RedisHost     string
+    RedisPort     string
+    RedisPassword string
+    RedisDB       int
 }
 
 func LoadConfig() *Config {
@@ -23,12 +30,19 @@ func LoadConfig() *Config {
     }
 
     return &Config{
+        // Database
         DBHost:     getEnv("DB_HOST", "localhost"),
         DBPort:     getEnv("DB_PORT", "5432"),
         DBUser:     getEnv("DB_USER", "postgres"),
-        DBPassword: getEnv("DB_PASSWORD", "password"),
+        DBPassword: getEnv("DB_PASSWORD", "admin123"),
         DBName:     getEnv("DB_NAME", "inventory_db"),
         ServerPort: getEnv("SERVER_PORT", "8080"),
+
+        // Redis
+        RedisHost:     getEnv("REDIS_HOST", "localhost"),
+        RedisPort:     getEnv("REDIS_PORT", "6379"),
+        RedisPassword: getEnv("REDIS_PASSWORD", ""),
+        RedisDB:       0,
     }
 }
 

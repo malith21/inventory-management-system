@@ -1,27 +1,3 @@
-// Package main Inventory Management System API
-//
-// @title           Inventory Management System API
-// @version         1.0
-// @description     This is the API documentation for Inventory Management System.
-// @description     It provides endpoints for managing customers, products, and stock.
-//
-// @termsOfService  http://swagger.io/terms/
-//
-// @contact.name    API Support
-// @contact.url     http://www.swagger.io/support
-// @contact.email   support@swagger.io
-//
-// @license.name    MIT
-// @license.url     https://opensource.org/licenses/MIT
-//
-// @host            localhost:8080
-// @BasePath        /api
-//
-// @securityDefinitions.apikey BearerAuth
-// @in header
-// @name Authorization
-// @description Type "Bearer" followed by a space and JWT token.
-
 package main
 
 import (
@@ -36,7 +12,12 @@ import (
 func main() {
     cfg := config.LoadConfig()
 
+    // Initialize Database
     db := singleton.GetDB()
+
+    // Initialize Redis - Use underscore to ignore if not needed
+    _ = singleton.GetRedis()  // ✅ Fix: Use underscore
+    log.Println("Redis connection established")
 
     // Auto migrate
     err := db.AutoMigrate(
@@ -55,4 +36,8 @@ func main() {
     if err := router.Run(":" + cfg.ServerPort); err != nil {
         log.Fatal("Failed to start server:", err)
     }
+
+    
+
+
 }
