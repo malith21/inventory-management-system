@@ -1,0 +1,32 @@
+appId: com.malith.inventory-management
+productName: "Inventory Management System"
+copyright: "Copyright © 2026 Malith Yasintha. All rights reserved."
+
+directories:
+  output: dist
+
+files:
+  - build/**/*
+  - electron/**/*
+
+win:
+  target: nsis
+  icon: public/logo.ico
+
+mac:
+  target: dmg
+  icon: public/logo.icns
+
+linux:
+  target: AppImage
+  icon: public/logo.png
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+
+publish:
+  - provider: github
+    releaseType: release
