@@ -7,7 +7,6 @@ import (
 
     "github.com/malith21/inventory-management/internal/controller"
     "github.com/malith21/inventory-management/internal/middleware"
-    _ "github.com/malith21/inventory-management/docs" // Swagger docs
 )
 
 func SetupRouter() *gin.Engine {
@@ -32,6 +31,10 @@ func SetupRouter() *gin.Engine {
 
     api := router.Group("/api")
     {
+        // Health check
+        healthCtrl := controller.NewHealthController()
+        api.GET("/health", healthCtrl.HealthCheck)
+
         // Auth routes
         authCtrl := controller.NewAuthController()
         api.POST("/auth/register", authCtrl.Register)

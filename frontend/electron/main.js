@@ -172,7 +172,7 @@ function stopBackend() {
 
 // ============ APP EVENTS ============
 app.whenReady().then(() => {
-    startBackend();
+    // startBackend();
     createWindow();
 });
 
