@@ -3,6 +3,8 @@ const path = require('path');
 const { spawn } = require('child_process');
 const fs = require('fs');
 
+const { initDatabase, getCustomers, createCustomer, updateCustomer, deleteCustomer, getPendingCustomers, markCustomerSynced, getProducts, createProduct } = require('./database');
+
 // ✅ Windows compatible isDev check
 const isDev = process.env.NODE_ENV === 'development' || 
               !app.isPackaged ||
