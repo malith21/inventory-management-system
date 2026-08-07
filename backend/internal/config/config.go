@@ -21,6 +21,9 @@ type Config struct {
     RedisPort     string
     RedisPassword string
     RedisDB       int
+
+    // RabbitMQ Config
+    RabbitMQURL string
 }
 
 func LoadConfig() *Config {
@@ -43,6 +46,9 @@ func LoadConfig() *Config {
         RedisPort:     getEnv("REDIS_PORT", "6379"),
         RedisPassword: getEnv("REDIS_PASSWORD", ""),
         RedisDB:       0,
+
+        // RabbitMQ
+        RabbitMQURL: getEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
     }
 }
 
