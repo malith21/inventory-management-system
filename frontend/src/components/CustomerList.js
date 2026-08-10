@@ -64,9 +64,26 @@ function CustomerList() {
         window.addEventListener('online', handleOnline);
         window.addEventListener('offline', handleOffline);
 
+        // ✅ Listen for Electron sync:complete event
+        // When main.js syncs SQLite → RabbitMQ → PostgreSQL and marks records synced,
+        // it fires this event so the UI auto-refreshes within 30 seconds.
+        if (window.electronAPI?.onSyncComplete) {
+            window.electronAPI.onSyncComplete((result) => {
+                if (result.synced > 0) {
+                    console.log(`🔄 Sync complete received: ${result.synced} items synced`);
+                    showToast('success', `✅ ${result.synced} item(s) synced to server!`);
+                    loadCustomers(); // Reload to update "Pending Sync" → "Synced" badges
+                }
+            });
+        }
+
         return () => {
             window.removeEventListener('online', handleOnline);
             window.removeEventListener('offline', handleOffline);
+            // Clean up Electron listener
+            if (window.electronAPI?.removeSyncCompleteListener) {
+                window.electronAPI.removeSyncCompleteListener();
+            }
         };
     }, [loadCustomers]);
 

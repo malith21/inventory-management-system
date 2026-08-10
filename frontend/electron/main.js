@@ -177,6 +177,8 @@ async function syncToBackend() {
     }
 
     let synced = 0;
+    const syncedIds = { customers: [], products: [], transactions: [] };
+
     for (const item of queue) {
         try {
             let queueName;
@@ -194,6 +196,23 @@ async function syncToBackend() {
             const ok = await publishToRabbitMQ(queueName, message);
             if (ok) {
                 await removeFromSyncQueue(item.id);
+
+                // ✅ Mark the record as synced in SQLite so UI shows "Synced"
+                const recordId = item.data?.id;
+                if (recordId) {
+                    if (item.entity_type === 'customer' && item.action !== 'delete') {
+                        await markCustomerSynced(recordId);
+                        syncedIds.customers.push(recordId);
+                        console.log(`✅ SQLite customer id=${recordId} marked as synced`);
+                    } else if (item.entity_type === 'product' && item.action !== 'delete') {
+                        await markProductSynced(recordId);
+                        syncedIds.products.push(recordId);
+                        console.log(`✅ SQLite product id=${recordId} marked as synced`);
+                    } else if (item.entity_type === 'transaction' && item.action !== 'delete') {
+                        syncedIds.transactions.push(recordId);
+                    }
+                }
+
                 synced++;
                 console.log(`✅ Synced [${item.entity_type}] ${item.action} → RabbitMQ`);
             }
@@ -203,7 +222,7 @@ async function syncToBackend() {
     }
 
     console.log(`🔄 Sync complete: ${synced}/${queue.length} items pushed to RabbitMQ`);
-    return { synced, total: queue.length };
+    return { synced, total: queue.length, syncedIds };
 }
 
 // ============ LOGIN DATA PULL: PostgreSQL → SQLite ============

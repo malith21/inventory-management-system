@@ -44,6 +44,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Tells main process to push sync queue → RabbitMQ → PostgreSQL
     triggerSync: () => ipcRenderer.invoke('sync:trigger'),
     checkConnection: () => ipcRenderer.invoke('sync:checkConnection'),
+
+    // ── Sync Complete Event ───────────────────────────────────
+    // Called by main process after syncing SQLite → RabbitMQ → PostgreSQL
+    // callback receives: { synced, total, syncedIds }
+    onSyncComplete: (callback) => ipcRenderer.on('sync:complete', (_event, result) => callback(result)),
+    removeSyncCompleteListener: () => ipcRenderer.removeAllListeners('sync:complete'),
 });
 
 console.log('✅ Electron preload script loaded successfully');
